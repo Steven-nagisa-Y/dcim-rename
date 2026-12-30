@@ -108,6 +108,10 @@ def rename(db, q, i=0):
                     else:
                         print(f" |-+ Rename to {item['original']}  <-  {item['new']}")
                     
+                    # 扫描后目标名可能已被占用，恢复原名时也要保留已有文件。
+                    if os.path.lexists(new_path):
+                        print(f"     [ERROR] 目标已存在，跳过: {new_path}")
+                        continue
                     os.rename(old_path, new_path)
                     if os.path.exists(new_path):
                         print("     [ OK ] 改名成功")

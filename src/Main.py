@@ -220,11 +220,19 @@ def do_rename(dirname, file, db, pattern_info=None, file_path=None, msg=None):
             pattern_info = {'rename_type': 'creation_time'}
             
     pattern_manager = PatternManager()
-    # 同一秒内多个文件会生成相同的新文件名，依次顺延 1 秒直到不与数据库中已有记录重名
+    # 只在同一目录内避让。os.walk 可能还没遍历到已占用目标名的文件。
     Photo = Query()
+    planned = {
+        os.path.normcase(item['new'])
+        for item in db_get(db, Photo.path, dirname)
+        if item['status'] == 'NEXT'
+    }
     for offset in range(60):
         new_name, error = pattern_manager.generate_new_name(file, pattern_info, file_path, offset)
-        if error or not db_get(db, Photo.new, new_name):
+        if error or new_name == file:
+            break
+        if (os.path.normcase(new_name) not in planned
+                and not os.path.lexists(os.path.join(dirname, new_name))):
             break
     else:
         # 顺延 60 秒后仍重名，放弃改名，避免改名时覆盖同名文件
